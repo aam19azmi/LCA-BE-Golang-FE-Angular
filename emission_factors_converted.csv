@@ -1,0 +1,11 @@
+name,category,unit,co2e_factor,source
+Non-Renewable Energy Consumption,Electricity,kWh,0.85,MEMR / EPA 2023
+Renewable Energy Consumption,Electricity,kWh,0.0,DEFRA 2023
+Supply Chain Transport - Truck,Transport,km,0.11,DEFRA 2023
+Supply Chain Transport - Air,Transport,km,1.09,DEFRA 2023
+Supply Chain Transport - Ship,Transport,km,0.015,DEFRA 2023
+Supply Chain Transport - Rail,Transport,km,0.04,DEFRA 2023
+Raw Material Usage - Steel Manufacturing,Material,kg,1.8,Ecoinvent v3.8
+Raw Material Usage - Cement Production,Material,kg,0.8,Ecoinvent v3.8
+Raw Material Usage - Automotive Industry,Material,kg,1.2,Ecoinvent v3.8
+Raw Material Usage - Logistics,Material,kg,0.5,Ecoinvent v3.8

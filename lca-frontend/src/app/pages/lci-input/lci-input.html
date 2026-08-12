@@ -1,0 +1,194 @@
+<div class="space-y-6 animate-fade-in">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">LCI Input</h1>
+      <p class="text-sm text-slate-500 mt-1">Manage your Life Cycle Inventory data for assessments.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- Left Column: Project Setup -->
+    <div class="lg:col-span-1 space-y-6">
+      <div class="bg-white rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] border border-slate-100 p-6 relative">
+        <button *ngIf="editingProjectId" (click)="resetProjectForm()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+          <i class="pi pi-times"></i>
+        </button>
+        <h3 class="font-bold text-slate-800 text-lg mb-4">{{ editingProjectId ? 'Edit Project' : 'New Project' }}</h3>
+        <form [formGroup]="projectForm" (ngSubmit)="createProject()" class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Project Name</label>
+            <input type="text" formControlName="name" class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-sm font-medium text-slate-800 bg-slate-50 focus:bg-white transition-colors outline-none" placeholder="e.g., Factory Beta Q4">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Description</label>
+            <textarea rows="3" formControlName="description" class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-sm font-medium text-slate-800 bg-slate-50 focus:bg-white transition-colors outline-none resize-none" placeholder="Scope and boundaries..."></textarea>
+          </div>
+          <button type="submit" [disabled]="projectForm.invalid || isProjectSubmitting" class="w-full flex justify-center items-center py-2.5 rounded-xl bg-slate-900 text-white font-medium text-sm hover:bg-slate-800 transition-colors shadow-md shadow-slate-900/10 disabled:opacity-70 disabled:cursor-not-allowed">
+            <span *ngIf="!isProjectSubmitting">{{ editingProjectId ? 'Save Changes' : 'Create Project' }}</span>
+            <i *ngIf="isProjectSubmitting" class="pi pi-spinner pi-spin"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- Existing Projects List -->
+      <div class="bg-white rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] border border-slate-100 flex flex-col max-h-[400px]">
+        <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+          <h3 class="font-bold text-slate-800 text-base">Your Projects</h3>
+          <span class="text-xs font-semibold bg-white border border-slate-200 text-slate-500 px-2.5 py-1 rounded-full">{{projects.length}}</span>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3 space-y-2">
+          <div *ngFor="let p of projects" 
+            [class.bg-emerald-50]="activeProject?.id === p.id"
+            [class.border-emerald-200]="activeProject?.id === p.id"
+            [class.border-transparent]="activeProject?.id !== p.id"
+            class="w-full text-left p-3.5 rounded-xl border transition-colors hover:bg-slate-50 flex justify-between items-center group cursor-pointer"
+            (click)="selectProject(p)">
+            <div>
+              <p class="font-bold text-sm" [class.text-emerald-700]="activeProject?.id === p.id" [class.text-slate-700]="activeProject?.id !== p.id">{{p.name}}</p>
+              <p class="text-xs mt-0.5 truncate max-w-[150px]" [class.text-emerald-600]="activeProject?.id === p.id" [class.text-slate-500]="activeProject?.id !== p.id">{{p.description || 'No description'}}</p>
+            </div>
+            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button (click)="editProject(p); $event.stopPropagation()" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded">
+                <i class="pi pi-pencil text-xs"></i>
+              </button>
+              <button (click)="promptDeleteProject(p); $event.stopPropagation()" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded">
+                <i class="pi pi-trash text-xs"></i>
+              </button>
+            </div>
+          </div>
+          
+          <div *ngIf="projects.length === 0" class="text-center text-slate-500 py-6 text-sm">
+            No projects found
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Inventory Items -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] border border-slate-100 flex flex-col h-full min-h-[500px]">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+          <div>
+            <h3 class="font-bold text-slate-800 text-lg">Inventory Data</h3>
+            <p class="text-xs text-slate-500 font-medium" *ngIf="activeProject">Active: {{activeProject.name}}</p>
+          </div>
+          <div class="flex items-center gap-4">
+            <div *ngIf="impactResult" class="flex flex-col items-end mr-2">
+              <span class="text-xs text-slate-500 font-medium uppercase tracking-wider">Total Impact</span>
+              <div class="flex items-baseline gap-1">
+                <span class="text-xl font-bold text-emerald-600">{{impactResult.total_emission | number:'1.0-2'}}</span>
+                <span class="text-xs font-semibold text-slate-500">{{impactResult.unit}}</span>
+              </div>
+            </div>
+            <div *ngIf="isCalculating" class="flex flex-col items-end mr-2">
+               <i class="pi pi-spinner pi-spin text-emerald-500"></i>
+            </div>
+            <button (click)="showItemForm = true" [disabled]="!activeProject" class="text-sm font-medium text-emerald-600 hover:text-emerald-700 flex items-center gap-1 bg-emerald-50 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+              <i class="pi pi-plus text-xs"></i> Add Item
+            </button>
+          </div>
+        </div>
+        
+        <div class="flex-1 flex flex-col relative overflow-hidden">
+          
+          <!-- Add/Edit Item Form Slider -->
+          <div *ngIf="showItemForm" class="absolute inset-x-0 top-0 bg-white border-b border-slate-100 p-6 shadow-sm z-10 animate-fade-in">
+            <div class="flex justify-between items-center mb-4">
+              <h4 class="font-bold text-sm text-slate-800">{{ editingItemId ? 'Edit Item' : 'Add Inventory Item' }}</h4>
+              <button (click)="resetItemForm()" class="text-slate-400 hover:text-slate-600"><i class="pi pi-times"></i></button>
+            </div>
+            <form [formGroup]="itemForm" (ngSubmit)="addItem()" class="space-y-4">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Emission Factor</label>
+                  <select formControlName="emission_factor_id" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none" [attr.disabled]="editingItemId ? true : null">
+                    <option value="" disabled selected>Select factor</option>
+                    <option *ngFor="let factor of factors" [value]="factor.id">{{factor.name}} ({{factor.category}})</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Quantity</label>
+                  <input type="number" formControlName="quantity" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white outline-none" placeholder="0">
+                </div>
+              </div>
+              <div class="flex justify-end gap-2">
+                <button type="button" (click)="resetItemForm()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 rounded-lg transition-colors">Cancel</button>
+                <button type="submit" [disabled]="itemForm.invalid || isItemSubmitting" class="px-4 py-2 text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 rounded-lg transition-colors shadow-sm disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                  <i *ngIf="isItemSubmitting" class="pi pi-spinner pi-spin"></i>
+                  {{ editingItemId ? 'Save Changes' : 'Save Item' }}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Empty State -->
+          <div *ngIf="!activeProject || !activeProject.items || activeProject.items.length === 0" class="flex-1 flex flex-col items-center justify-center text-center opacity-70 my-8 p-6">
+            <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4 border border-slate-100">
+              <i class="pi pi-inbox text-2xl text-slate-400"></i>
+            </div>
+            <h4 class="text-slate-800 font-medium">No inventory data yet</h4>
+            <p class="text-sm text-slate-500 mt-1 max-w-xs">Start by creating a project on the left, then add material and energy inputs here.</p>
+          </div>
+
+          <!-- Table -->
+          <div *ngIf="activeProject && activeProject.items && activeProject.items.length > 0" class="overflow-x-auto flex-1 h-full">
+            <table class="w-full text-left text-sm text-slate-600">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold border-b border-slate-100">
+                <tr>
+                  <th class="px-6 py-3">Material/Energy</th>
+                  <th class="px-6 py-3">Quantity</th>
+                  <th class="px-6 py-3">Emission Factor</th>
+                  <th class="px-6 py-3">Impact (kg CO2e)</th>
+                  <th class="px-6 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr *ngFor="let item of activeProject.items" class="hover:bg-slate-50/50 transition-colors group">
+                  <td class="px-6 py-4 font-medium text-slate-800">{{item.emission_factor?.name}}</td>
+                  <td class="px-6 py-4">{{item.quantity}} {{item.emission_factor?.unit}}</td>
+                  <td class="px-6 py-4 font-mono">{{item.emission_factor?.value}}</td>
+                  <td class="px-6 py-4 font-mono text-emerald-600 font-semibold">{{item.quantity * (item.emission_factor?.value || 0) | number:'1.0-2'}}</td>
+                  <td class="px-6 py-4 text-right">
+                    <button (click)="editItem(item)" class="p-1.5 text-slate-400 hover:text-blue-600 transition-colors rounded-md hover:bg-blue-50 opacity-0 group-hover:opacity-100">
+                      <i class="pi pi-pencil"></i>
+                    </button>
+                    <button (click)="promptDeleteItem(item)" class="p-1.5 text-slate-400 hover:text-rose-600 transition-colors rounded-md hover:bg-rose-50 ml-1 opacity-0 group-hover:opacity-100">
+                      <i class="pi pi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div *ngIf="showDeleteModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden relative">
+      <button (click)="closeDeleteModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+        <i class="pi pi-times"></i>
+      </button>
+      <div class="p-6">
+        <div class="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center mb-4">
+          <i class="pi pi-exclamation-triangle text-rose-500 text-xl"></i>
+        </div>
+        <h3 class="text-xl font-bold text-slate-900 mb-2">Delete {{ projectToDelete ? 'Project' : 'Item' }}?</h3>
+        <p class="text-slate-500 text-sm mb-6">
+          Are you sure you want to delete this {{ projectToDelete ? 'project and all its items' : 'item' }}? This action cannot be undone.
+        </p>
+        <div class="flex gap-3 justify-end">
+          <button (click)="closeDeleteModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 transition-colors">
+            Cancel
+          </button>
+          <button (click)="projectToDelete ? confirmDeleteProject() : confirmDeleteItem()" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-medium hover:bg-rose-700 transition-colors">
+            Yes, delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

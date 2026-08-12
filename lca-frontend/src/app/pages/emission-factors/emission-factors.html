@@ -1,0 +1,206 @@
+<div class="space-y-6 animate-fade-in">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Emission Factors DB</h1>
+      <p class="text-sm text-slate-500 mt-1">Manage standard conversion factors for CO2e impact calculations.</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <button (click)="exportCSV()" class="px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl shadow-sm hover:bg-slate-50 transition-colors font-medium text-sm flex items-center gap-2">
+        <i class="pi pi-download"></i> Export CSV
+      </button>
+      <button *ngIf="isAdmin" (click)="openImportModal()" class="px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-colors font-medium text-sm flex items-center gap-2 border border-slate-200">
+        <i class="pi pi-upload"></i> Import CSV
+      </button>
+      <button *ngIf="isAdmin" (click)="openModal()" class="px-4 py-2.5 bg-slate-900 text-white rounded-xl shadow-md shadow-slate-900/10 hover:bg-slate-800 transition-colors font-medium text-sm flex items-center gap-2">
+        <i class="pi pi-plus"></i> New Factor
+      </button>
+    </div>
+
+  <div class="bg-white rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] border border-slate-100 overflow-hidden">
+    <!-- Toolbar -->
+    <div class="p-4 border-b border-slate-100 flex gap-4 bg-slate-50/50">
+      <div class="relative flex-1 max-w-md">
+        <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <input type="text" placeholder="Search by name or category..." class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+      </div>
+      <button class="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg shadow-sm hover:bg-slate-50 transition-colors font-medium text-sm flex items-center gap-2">
+        <i class="pi pi-filter"></i> Filter
+      </button>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+          <tr>
+            <th class="px-6 py-4">Name</th>
+            <th class="px-6 py-4">Category</th>
+            <th class="px-6 py-4">Value</th>
+            <th class="px-6 py-4">Unit</th>
+            <th class="px-6 py-4">Source</th>
+            <th class="px-6 py-4 text-right" *ngIf="isAdmin">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-700">
+          <tr *ngIf="isLoading">
+            <td [colSpan]="isAdmin ? 6 : 5" class="px-6 py-8 text-center text-slate-500">
+              <i class="pi pi-spinner pi-spin text-2xl mb-2 text-emerald-500"></i>
+              <p>Loading data...</p>
+            </td>
+          </tr>
+          
+          <tr *ngFor="let factor of factors" class="hover:bg-slate-50/80 transition-colors group">
+            <td class="px-6 py-4 font-medium text-slate-900">{{ factor.name }}</td>
+            <td class="px-6 py-4">
+              <span class="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-100">{{ factor.category }}</span>
+            </td>
+            <td class="px-6 py-4 font-mono text-emerald-600 font-semibold">{{ factor.value }}</td>
+            <td class="px-6 py-4 text-slate-500">{{ factor.unit }}</td>
+            <td class="px-6 py-4 text-slate-500 text-xs">{{ factor.source }}</td>
+            <td class="px-6 py-4 text-right" *ngIf="isAdmin">
+              <button (click)="openModal(factor)" class="p-1.5 text-slate-400 hover:text-blue-600 transition-colors rounded-md hover:bg-blue-50">
+                <i class="pi pi-pencil"></i>
+              </button>
+              <button (click)="confirmDelete(factor.id!)" class="p-1.5 text-slate-400 hover:text-rose-600 transition-colors rounded-md hover:bg-rose-50 ml-1">
+                <i class="pi pi-trash"></i>
+              </button>
+            </td>
+          </tr>
+          
+          <tr *ngIf="!isLoading && factors.length === 0">
+            <td [colSpan]="isAdmin ? 6 : 5" class="px-6 py-8 text-center text-slate-500">
+              No emission factors found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="p-4 border-t border-slate-100 flex items-center justify-between text-sm text-slate-500">
+      <div>Showing 1 to 2 of 2 entries</div>
+      <div class="flex gap-1">
+        <button class="px-3 py-1 border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-50" disabled>Prev</button>
+        <button class="px-3 py-1 border border-slate-200 rounded-md bg-emerald-50 text-emerald-700 border-emerald-200 font-medium">1</button>
+        <button class="px-3 py-1 border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-50" disabled>Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Factor Modal -->
+<div *ngIf="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
+  <div class="fixed inset-0 bg-slate-900/20 backdrop-blur-sm transition-opacity" (click)="closeModal()"></div>
+  
+  <div class="bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-md relative z-10 overflow-hidden animate-fade-in">
+    <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+      <h3 class="font-bold text-slate-800 text-lg">{{ editingFactorId ? 'Edit' : 'New' }} Emission Factor</h3>
+      <button (click)="closeModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+        <i class="pi pi-times text-lg"></i>
+      </button>
+    </div>
+    
+    <form [formGroup]="factorForm" (ngSubmit)="onSubmit()" class="p-6 space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Name</label>
+        <input type="text" formControlName="name" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500" placeholder="e.g. Grid Electricity">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Category</label>
+        <input type="text" formControlName="category" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500" placeholder="e.g. Energy">
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Value (CO2e)</label>
+          <input type="number" step="0.0001" formControlName="value" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500" placeholder="0.0">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Unit</label>
+          <input type="text" formControlName="unit" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500" placeholder="e.g. kg/kWh">
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Source</label>
+        <input type="text" formControlName="source" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500" placeholder="e.g. EPA 2026">
+      </div>
+      
+      <div class="pt-4 flex justify-end gap-3">
+        <button type="button" (click)="closeModal()" class="px-4 py-2 text-slate-600 font-medium text-sm hover:bg-slate-50 rounded-lg transition-colors">Cancel</button>
+        <button type="submit" [disabled]="factorForm.invalid || isSubmitting" class="px-4 py-2 bg-emerald-600 text-white rounded-lg shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 transition-colors font-medium text-sm disabled:opacity-50 flex items-center gap-2">
+          <i *ngIf="isSubmitting" class="pi pi-spinner pi-spin"></i>
+          <span>{{ editingFactorId ? 'Save Changes' : 'Save Factor' }}</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Import CSV Modal -->
+<div *ngIf="showImportModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
+  <div class="fixed inset-0 bg-slate-900/20 backdrop-blur-sm transition-opacity" (click)="!isUploading && closeImportModal()"></div>
+  
+  <div class="bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-md relative z-10 overflow-hidden animate-fade-in">
+    <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+      <h3 class="font-bold text-slate-800 text-lg">Import Emission Factors</h3>
+      <button [disabled]="isUploading" (click)="closeImportModal()" class="text-slate-400 hover:text-slate-600 transition-colors disabled:opacity-50">
+        <i class="pi pi-times text-lg"></i>
+      </button>
+    </div>
+    
+    <div class="p-6 space-y-4">
+      <div *ngIf="importError" class="p-3 rounded-lg bg-rose-50 border border-rose-100 text-rose-600 text-sm flex items-start gap-2">
+        <i class="pi pi-exclamation-circle mt-0.5"></i>
+        <span>{{importError}}</span>
+      </div>
+
+      <div class="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center bg-slate-50 relative hover:bg-slate-100 transition-colors group">
+        <input type="file" accept=".csv" (change)="onFileSelected($event)" [disabled]="isUploading" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed">
+        
+        <i class="pi pi-cloud-upload text-3xl text-slate-400 mb-3 group-hover:text-emerald-500 transition-colors"></i>
+        <h4 class="font-medium text-slate-800 mb-1">
+          <span *ngIf="!selectedFile">Click or drag CSV file here</span>
+          <span *ngIf="selectedFile" class="text-emerald-600">{{selectedFile.name}}</span>
+        </h4>
+        <p class="text-xs text-slate-500">Must follow the standard CSV template format</p>
+      </div>
+
+      <div class="bg-blue-50 border border-blue-100 p-4 rounded-xl flex items-start gap-3 mt-4">
+        <i class="pi pi-info-circle text-blue-500 mt-0.5"></i>
+        <div class="text-xs text-blue-800 space-y-1">
+          <p class="font-semibold">Required CSV Headers:</p>
+          <code class="block bg-white/60 px-2 py-1 rounded text-blue-900 border border-blue-200">name,category,unit,co2e_factor,source</code>
+        </div>
+      </div>
+      
+      <div class="pt-4 flex justify-end gap-3">
+        <button type="button" [disabled]="isUploading" (click)="closeImportModal()" class="px-4 py-2 text-slate-600 font-medium text-sm hover:bg-slate-50 rounded-lg transition-colors disabled:opacity-50">Cancel</button>
+        <button type="button" (click)="importCSV()" [disabled]="!selectedFile || isUploading" class="px-4 py-2 bg-emerald-600 text-white rounded-lg shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 transition-colors font-medium text-sm disabled:opacity-50 flex items-center gap-2">
+          <i *ngIf="isUploading" class="pi pi-spinner pi-spin"></i>
+          <span>{{ isUploading ? 'Importing...' : 'Start Import' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div *ngIf="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
+  <div class="fixed inset-0 bg-slate-900/20 backdrop-blur-sm transition-opacity" (click)="cancelDelete()"></div>
+  
+  <div class="bg-white rounded-2xl shadow-xl border border-slate-100 w-full max-w-sm relative z-10 overflow-hidden animate-fade-in p-6 text-center">
+    <div class="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-rose-100">
+      <i class="pi pi-exclamation-triangle text-2xl text-rose-500"></i>
+    </div>
+    <h3 class="font-bold text-slate-800 text-lg mb-2">Delete Emission Factor?</h3>
+    <p class="text-sm text-slate-500 mb-6">This action cannot be undone. Any LCI inventory item referencing this factor will be affected.</p>
+    
+    <div class="flex gap-3 justify-center">
+      <button (click)="cancelDelete()" class="px-5 py-2 text-slate-600 font-medium text-sm hover:bg-slate-50 rounded-lg border border-slate-200 transition-colors flex-1">
+        Cancel
+      </button>
+      <button (click)="deleteFactor()" class="px-5 py-2 bg-rose-600 text-white rounded-lg shadow-sm shadow-rose-600/20 hover:bg-rose-700 transition-colors font-medium text-sm flex-1">
+        Delete
+      </button>
+    </div>
+  </div>
+</div>

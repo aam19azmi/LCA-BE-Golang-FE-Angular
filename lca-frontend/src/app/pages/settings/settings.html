@@ -1,0 +1,72 @@
+<div class="space-y-6 animate-fade-in max-w-4xl">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Settings</h1>
+      <p class="text-sm text-slate-500 mt-1">Manage your profile and application preferences.</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] border border-slate-100 overflow-hidden" *ngIf="authService.currentUser$ | async as user">
+    
+    <!-- Profile Section -->
+    <div class="p-8 border-b border-slate-100">
+      <h3 class="font-bold text-slate-800 text-lg mb-6">Profile Information</h3>
+      
+      <div class="flex items-start gap-8">
+        <div class="w-24 h-24 rounded-full bg-slate-800 border-4 border-slate-50 flex items-center justify-center shadow-lg">
+          <span class="text-3xl font-bold text-emerald-400">{{user.name.substring(0, 2).toUpperCase()}}</span>
+        </div>
+        
+        <div class="flex-1 space-y-4">
+          <div class="grid grid-cols-2 gap-6">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Full Name</label>
+              <div class="px-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-slate-800 font-medium">{{user.name}}</div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Email Address</label>
+              <div class="px-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-slate-800 font-medium">{{user.email}}</div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Role</label>
+              <div class="inline-flex px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg text-sm font-semibold capitalize">{{user.role}}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preferences Section -->
+    <div class="p-8">
+      <h3 class="font-bold text-slate-800 text-lg mb-6">Preferences</h3>
+      
+      <div class="space-y-6">
+        
+        <!-- Toggle Item 1 -->
+        <div class="flex items-center justify-between">
+          <div>
+            <h4 class="font-semibold text-slate-800 text-sm">Email Notifications</h4>
+            <p class="text-xs text-slate-500 mt-0.5">Receive weekly reports and alerts.</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" value="" class="sr-only peer" checked>
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        </div>
+
+        <!-- Toggle Item 2 -->
+        <div class="flex items-center justify-between">
+          <div>
+            <h4 class="font-semibold text-slate-800 text-sm">Dark Mode</h4>
+            <p class="text-xs text-slate-500 mt-0.5">Switch between light and dark themes (Coming soon).</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-not-allowed opacity-50">
+            <input type="checkbox" value="" class="sr-only peer" disabled>
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>

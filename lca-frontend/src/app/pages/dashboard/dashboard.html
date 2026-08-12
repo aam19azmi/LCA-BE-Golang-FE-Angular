@@ -1,0 +1,169 @@
+<div class="space-y-8">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-sm font-medium text-slate-500 mb-2">
+        <span>Overview</span>
+        <i class="pi pi-angle-right text-xs"></i>
+        <span class="text-emerald-600">Dashboard Analysis</span>
+      </div>
+      <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Environmental Dashboard</h1>
+      <p class="text-slate-500 mt-1">Monitor real-time Life Cycle Assessment metrics and carbon footprints.</p>
+    </div>
+    
+    <div class="flex items-center gap-3">
+      <div class="relative">
+        <button (click)="toggleFilterDropdown()" class="h-10 px-4 inline-flex items-center gap-2 bg-white border border-slate-200 text-slate-700 rounded-lg shadow-sm hover:bg-slate-50 hover:border-slate-300 transition-all font-medium text-sm focus:ring-2 focus:ring-emerald-500/20 outline-none">
+          <i class="pi pi-calendar text-slate-400"></i>
+          <span>{{ selectedFilter }}</span>
+          <i class="pi pi-angle-down text-slate-400 ml-1"></i>
+        </button>
+        <!-- Filter Dropdown -->
+        <div *ngIf="showFilterDropdown" class="absolute top-12 right-0 w-48 bg-white border border-slate-100 rounded-xl shadow-lg z-20 py-2 animate-fade-in">
+          <button *ngFor="let opt of filterOptions" (click)="selectFilter(opt)" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-emerald-600 transition-colors flex justify-between items-center">
+            {{ opt }}
+            <i class="pi pi-check text-emerald-500" *ngIf="selectedFilter === opt"></i>
+          </button>
+        </div>
+      </div>
+      <button routerLink="/lci-input" class="h-10 px-5 inline-flex items-center gap-2 bg-emerald-600 text-white rounded-lg shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 transition-all font-medium text-sm focus:ring-2 focus:ring-emerald-500/40 outline-none">
+        <i class="pi pi-plus"></i> New Assessment
+      </button>
+    </div>
+  </div>
+
+  <!-- Key Metrics (Linear style) -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    
+    <!-- Metric 1 -->
+    <div class="bg-white rounded-2xl p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] border border-slate-100 hover:border-emerald-100 transition-colors group">
+      <div class="flex justify-between items-start mb-4">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+          <i class="pi pi-cloud text-lg"></i>
+        </div>
+      </div>
+      <h3 class="text-slate-500 font-medium text-sm mb-1">Total Carbon Footprint</h3>
+      <div class="flex items-baseline gap-2">
+        <span class="text-4xl font-bold text-slate-900 tracking-tight" *ngIf="!isLoading">{{ totalEmissions | number:'1.0-1' }}</span>
+        <span class="text-4xl font-bold text-slate-900 tracking-tight text-slate-300" *ngIf="isLoading">...</span>
+        <span class="text-sm font-semibold text-slate-400">kg CO₂e</span>
+      </div>
+    </div>
+
+    <!-- Metric 2 -->
+    <div class="bg-white rounded-2xl p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] border border-slate-100 hover:border-blue-100 transition-colors group">
+      <div class="flex justify-between items-start mb-4">
+        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+          <i class="pi pi-objects-column text-lg"></i>
+        </div>
+      </div>
+      <h3 class="text-slate-500 font-medium text-sm mb-1">Active Projects</h3>
+      <div class="flex items-baseline gap-2">
+        <span class="text-4xl font-bold text-slate-900 tracking-tight" *ngIf="!isLoading">{{ projects.length }}</span>
+        <span class="text-4xl font-bold text-slate-900 tracking-tight text-slate-300" *ngIf="isLoading">...</span>
+        <span class="text-sm font-semibold text-slate-400">Assessments</span>
+      </div>
+    </div>
+
+    <!-- Metric 3 -->
+    <div class="bg-white rounded-2xl p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] border border-slate-100 hover:border-purple-100 transition-colors group">
+      <div class="flex justify-between items-start mb-4">
+        <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+          <i class="pi pi-database text-lg"></i>
+        </div>
+      </div>
+      <h3 class="text-slate-500 font-medium text-sm mb-1">Total LCI Items</h3>
+      <div class="flex items-baseline gap-2">
+        <span class="text-4xl font-bold text-slate-900 tracking-tight" *ngIf="!isLoading">{{ totalItems }}</span>
+        <span class="text-4xl font-bold text-slate-900 tracking-tight text-slate-300" *ngIf="isLoading">...</span>
+        <span class="text-sm font-semibold text-slate-400">Inputs</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart and Activity Section -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- Main Chart -->
+    <div class="lg:col-span-2 bg-white rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] border border-slate-100 flex flex-col overflow-hidden">
+      <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-slate-800 text-lg">Emissions by Phase</h3>
+          <p class="text-sm text-slate-500">Breakdown of environmental impacts over time</p>
+        </div>
+        <button class="p-2 hover:bg-slate-50 rounded-lg text-slate-400 hover:text-slate-600 transition-colors">
+          <i class="pi pi-ellipsis-h"></i>
+        </button>
+      </div>
+      <div class="flex-1 p-6 relative min-h-[320px] flex flex-col justify-end">
+        
+        <!-- Premium Chart Mockup -->
+        <div class="absolute inset-x-6 top-6 bottom-12 flex justify-between opacity-30 pointer-events-none">
+          <div class="w-full border-t border-dashed border-slate-300 absolute top-0"></div>
+          <div class="w-full border-t border-dashed border-slate-300 absolute top-1/4"></div>
+          <div class="w-full border-t border-dashed border-slate-300 absolute top-2/4"></div>
+          <div class="w-full border-t border-dashed border-slate-300 absolute top-3/4"></div>
+        </div>
+
+        <div class="relative z-10 flex items-end justify-around h-[220px] gap-4 w-full">
+          <!-- Bars -->
+          <ng-container *ngIf="chartData.length > 0; else emptyChart">
+            <div *ngFor="let item of chartData" class="w-full max-w-[60px] bg-slate-100 rounded-t-lg relative group overflow-hidden" [style.height.%]="item.height">
+              <div class="absolute bottom-0 w-full bg-emerald-400 h-full origin-bottom scale-y-100 group-hover:bg-emerald-500 transition-colors"></div>
+              <!-- Tooltip on hover -->
+              <div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-20">
+                {{item.value | number:'1.0-0'}} kg
+              </div>
+            </div>
+          </ng-container>
+          <ng-template #emptyChart>
+            <div class="w-full flex items-center justify-center text-slate-400 text-sm h-full">No project data available</div>
+          </ng-template>
+        </div>
+
+        <!-- X Axis labels -->
+        <div class="flex justify-around mt-4 text-xs font-semibold text-slate-400 px-2">
+          <span *ngFor="let item of chartData" class="w-full max-w-[60px] text-center truncate">{{item.label}}</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="bg-white rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] border border-slate-100 flex flex-col">
+      <div class="p-6 border-b border-slate-100">
+        <h3 class="font-bold text-slate-800 text-lg">Recent Assessments</h3>
+      </div>
+      <div class="p-6 flex-1">
+        <div class="space-y-6">
+          
+          <div *ngIf="isLoading" class="text-center text-slate-500 py-4">
+            <i class="pi pi-spinner pi-spin"></i> Loading...
+          </div>
+          <div *ngIf="!isLoading && projects.length === 0" class="text-center text-slate-500 py-4">
+            No projects yet.
+          </div>
+          
+          <div *ngFor="let project of projects.slice().reverse().slice(0, 3)" class="flex gap-4 group">
+            <div class="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center flex-shrink-0 text-slate-600 border border-slate-100">
+              <i class="pi pi-box"></i>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-slate-800 group-hover:text-emerald-600 transition-colors cursor-pointer">{{ project.name }}</p>
+              <p class="text-xs text-slate-500 mt-0.5 truncate max-w-[150px]">{{ project.description || 'No description' }}</p>
+            </div>
+            <div class="ml-auto text-sm font-semibold text-slate-700">
+              {{ project.items?.length || 0 }} Items
+            </div>
+          </div>
+
+        </div>
+        
+        <button class="w-full mt-8 py-2.5 rounded-lg border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 transition-colors">
+          View All Projects
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
